@@ -1,3 +1,8 @@
+---
+title: "Vercel AI SDK activeTools vs reactive-fsm"
+description: "Compare native prepareStep and activeTools against a reusable state machine with explicit gates, guards and tool-call budgets."
+---
+
 # Native AI SDK vs reactive-fsm
 
 **Short answer:** if your flow has two states and one provider, `prepareStep` + `activeTools` may be enough. `reactive-fsm` is for flows where the tool policy, guards and budget are easier to reason about as a separate, testable unit.

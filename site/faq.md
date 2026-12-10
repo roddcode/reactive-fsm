@@ -1,3 +1,8 @@
+---
+title: "reactive-fsm FAQ"
+description: "Answers about TypeScript state machines, AI SDK 7 tool gating, streaming, tool budgets, authorization and persistence."
+---
+
 # FAQ
 
 ## Does reactive-fsm authorize tool execution?

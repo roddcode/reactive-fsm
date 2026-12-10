@@ -1,3 +1,8 @@
+---
+title: "reactive-fsm contracts and limitations"
+description: "Understand state transitions, advisory tool gating, concurrency, persistence, and supported AI SDK 7 integration contracts."
+---
+
 # Contracts and limitations
 
 `reactive-fsm` is a small policy layer. This page states what it guarantees and what it does not.

@@ -4,7 +4,7 @@
 [![CI](https://github.com/roddcode/reactive-fsm/actions/workflows/ci.yml/badge.svg)](https://github.com/roddcode/reactive-fsm/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/reactive-fsm)](https://github.com/roddcode/reactive-fsm/blob/main/LICENSE)
 
-**State-scoped tool availability and tool budgets for TypeScript AI agents.** Define which tools an LLM can see in each conversation state, with a small state machine and a tool-call budget evaluated between model steps. Zero runtime dependencies.
+**State-based tool gating and tool-call budgets for TypeScript AI agents.** An open-source finite state machine that selects advertised tools through Vercel AI SDK 7 `prepareStep` and `activeTools`, with guards and a budget evaluated between model steps. Zero runtime dependencies.
 
 [Docs](https://roddcode.github.io/reactive-fsm/) · [Examples](https://github.com/roddcode/reactive-fsm/tree/main/examples) · [Migration](https://github.com/roddcode/reactive-fsm/blob/main/docs/migrations/1.x-to-2.0.0.md) · [Issues](https://github.com/roddcode/reactive-fsm/issues)
 
@@ -18,12 +18,20 @@ It is a policy layer, not an agent runtime:
 - Your application still decides when to transition state.
 - The library keeps the state, the tool policy and the budget in one small place.
 
+## When should I use it instead of native activeTools?
+
+Use native AI SDK `prepareStep` and `activeTools` if a few conditional branches are enough. Use reactive-fsm when state transitions, tool-selection policy and repeated-call budgets should be reusable and independently testable. The [side-by-side comparison](https://roddcode.github.io/reactive-fsm/guide/native-comparison) includes runnable examples with no provider credentials.
+
 ## What it does
 
 - **State-scoped tools.** `config.tools[state]` is the authority. A registry entry is only advertised if it is allowed by the state, its `gates` and its `condition`.
 - **Tool budget.** Counts consecutive tool calls between steps. It is an admission budget: multiple calls inside one step can still exceed it.
 - **Async guard.** `transitionToAsync()` accepts a `Promise<boolean>` guard and rejects if the state changed while the guard was pending.
 - **Vercel AI SDK 7 adapter.** Uses `prepareStep` + `activeTools` with a stable `ToolSet`. Other adapters are experimental.
+
+## When should I use it instead of native activeTools?
+
+Use native AI SDK `prepareStep` and `activeTools` if a few conditional branches are enough. Use reactive-fsm when state transitions, tool-selection policy and repeated-call budgets should be reusable and independently testable. The [side-by-side comparison](https://roddcode.github.io/reactive-fsm/guide/native-comparison) includes runnable examples with no provider credentials.
 
 ## What it doesn't do
 
@@ -38,7 +46,7 @@ It is a policy layer, not an agent runtime:
 - Flows where the valid tool set changes by conversation state.
 - Agents where the model calls tools out of order or repeats the same tool.
 
-If you only need a per-step tool list for one provider, AI SDK's `activeTools` may be enough. If you need durable orchestration, persistence or human-in-the-loop, use LangGraph or Mastra. If you need a full statechart, use XState.
+If you need durable orchestration, persistence or human-in-the-loop, use LangGraph or Mastra. If you need a full statechart, use XState.
 
 ## Install
 
@@ -255,6 +263,12 @@ For AI SDK 7, `build()` should return a `Tool` with `inputSchema` and `execute`.
 - [`examples/native-ai-sdk`](https://github.com/roddcode/reactive-fsm/tree/main/examples/native-ai-sdk) — the same flow using only AI SDK 7 `prepareStep` + `activeTools`.
 
 Both run without provider credentials.
+
+## Evidence
+
+The [v2.0.4 release](https://github.com/roddcode/reactive-fsm/releases/tag/v2.0.4) added a streaming contract test and corrected budget accounting and guarded transitions. The [streamText regression](https://github.com/roddcode/reactive-fsm/blob/v2.0.4/tests/vercel-stream-text.test.ts) verifies that a streamed tool call transitions state, the next step advertises the new tools, and a reached budget disables subsequent tool calls.
+
+See the [source and tests](https://github.com/roddcode/reactive-fsm/tree/v2.0.4/tests) and [CI runs](https://github.com/roddcode/reactive-fsm/actions/workflows/ci.yml) for reproducible evidence. These tests are not a benchmark of live provider reliability.
 
 ## FAQ
 
