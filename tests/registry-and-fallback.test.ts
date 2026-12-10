@@ -59,3 +59,24 @@ describe('fallback callback errors', () => {
     expect(fsm.isLooping).toBe(false);
   });
 });
+
+describe('own-property tool names', () => {
+  it('treats an unconfigured state named constructor as having no tools', () => {
+    const fsm = createFSM({ initialState: 'constructor', states: ['constructor'], tools: {} });
+    expect(fsm.allowedTools).toEqual([]);
+  });
+
+  it('does not interpret __proto__ as a ToolSet prototype', async () => {
+    const fsm = createFSM({
+      initialState: 'A', states: ['A'], tools: { A: ['__proto__'] },
+    });
+    const built = { inputSchema: { type: 'object', properties: {} } };
+    const injected = createVercelAdapter(fsm, [{
+      name: '__proto__', gates: ['A'], build: () => built,
+    }], {}).inject();
+    expect(Object.getPrototypeOf(injected.tools)).toBe(Object.prototype);
+    expect(Object.hasOwn(injected.tools, '__proto__')).toBe(true);
+    expect(injected.tools['__proto__']).toBe(built);
+    expect(await injected.prepareStep({ steps: [], stepNumber: 0 })).toEqual({ activeTools: ['__proto__'] });
+  });
+});

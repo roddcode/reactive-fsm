@@ -68,12 +68,12 @@ export function createVercelAdapter<TContext = any>(
     return [...names];
   }
 
-  let processedSteps = 0;
-  let lastRevision = _fsm._getRevision();
-
   return {
     inject(): VercelInjectResult {
-      const tools: VercelToolSet = {};
+      let processedSteps = 0;
+      let lastRevision = _fsm._getRevision();
+      let started = false;
+      const definitions: Array<[string, VercelTool]> = [];
 
       // A tool name must identify exactly one definition in the ToolSet.
       // Otherwise the last build() wins while activeToolNames() can still
@@ -92,16 +92,19 @@ export function createVercelAdapter<TContext = any>(
       for (const entry of registry) {
         const built = entry.build(context);
         if (built && typeof built === 'object') {
-          tools[entry.name] = built as VercelTool;
+          definitions.push([entry.name, built as VercelTool]);
         }
       }
+
+      const tools: VercelToolSet = Object.fromEntries(definitions);
 
       const prepareStep: VercelPrepareStep = async ({ steps }) => {
         // Process each completed step once. A text-only step breaks the
         // consecutive-tool run; a new run (steps reset) starts from zero.
-        if (steps.length === 0 || steps.length < processedSteps) {
+        if (!started || steps.length === 0 || steps.length < processedSteps) {
+          started = true;
           processedSteps = 0;
-          lastRevision = _fsm._getRevision();
+          if (steps.length === 0) lastRevision = _fsm._getRevision();
           _fsm._resetLoopShield();
         }
 
@@ -121,13 +124,15 @@ export function createVercelAdapter<TContext = any>(
               continue;
             }
 
-            const stateBefore = _fsm.currentState;
+            const revisionBefore = _fsm._getRevision();
             for (const call of calls) {
               _fsm._registerToolCall(call.toolName);
               // A fallback transition ends the episode; do not count the rest
               // of the calls from the same step.
-              if (_fsm.currentState !== stateBefore) break;
+              if (_fsm._getRevision() !== revisionBefore) break;
             }
+            // All remaining history predates the fallback transition.
+            if (_fsm._getRevision() !== revisionBefore) break;
           }
 
           processedSteps = steps.length;

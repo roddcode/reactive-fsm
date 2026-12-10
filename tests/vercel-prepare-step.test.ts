@@ -116,3 +116,31 @@ describe('createVercelAdapter — AI SDK 7 prepareStep', () => {
     expect(result).toEqual({ activeTools: ['esc'] });
   });
 });
+
+describe('prepareStep run boundaries', () => {
+  it('does not reuse the previous injection cursor or budget for a fresh injection', async () => {
+    const fsm = createFSM({
+      initialState: 'A', states: ['A'], tools: { A: ['a'] },
+      loopShield: { enabled: true, maxConsecutiveTools: 2 },
+    });
+    const adapter = createVercelAdapter(fsm, registry, {});
+    const steps = [{ toolCalls: [{ toolName: 'a' }, { toolName: 'a' }] }];
+    expect(await adapter.inject().prepareStep({ steps, stepNumber: 1 })).toEqual({ toolChoice: 'none' });
+    expect(await adapter.inject().prepareStep({
+      steps: [{ toolCalls: [{ toolName: 'a' }] }], stepNumber: 1,
+    })).toEqual({ activeTools: ['a'] });
+  });
+
+  it('does not charge later historical steps to the fallback state', async () => {
+    const fsm = createFSM({
+      initialState: 'A', states: ['A', 'ESC'], tools: { A: ['a'], ESC: ['esc'] },
+      loopShield: { enabled: true, maxConsecutiveTools: 1, fallbackState: 'ESC' },
+    });
+    const { prepareStep } = createVercelAdapter(fsm, registry, {}).inject();
+    expect(await prepareStep({
+      steps: [{ toolCalls: [{ toolName: 'a' }] }, { toolCalls: [{ toolName: 'a' }] }],
+      stepNumber: 2,
+    })).toEqual({ activeTools: ['esc'] });
+    expect(fsm.isLooping).toBe(false);
+  });
+});

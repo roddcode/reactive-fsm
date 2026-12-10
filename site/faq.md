@@ -22,7 +22,7 @@ No. `snapshot()` stores only the current state. Context, messages and budget cou
 
 ## Does it support streaming?
 
-The contract test uses `generateText`; `streamText` is not covered yet. The adapter uses the same `prepareStep` contract, but it has not been verified with a streaming test.
+Both `generateText` and `streamText` are contract-tested with the AI SDK mock language model, covering state transitions and tool budgets. Live provider behavior and streaming cancellation are not covered.
 
 ## Can I use it without Vercel AI SDK?
 

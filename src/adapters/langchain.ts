@@ -5,7 +5,7 @@ import { createBaseAdapter } from './base.js';
 export interface LangChainFSMWrapper<TContext = any> {
   getTools(): Record<string, unknown>;
   shouldStop(): boolean;
-  onToolCall(): void;
+  onToolCall(toolName?: string): void;
   onStateChange(gate: string): void;
 }
 
