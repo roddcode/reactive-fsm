@@ -29,10 +29,6 @@ Use native AI SDK `prepareStep` and `activeTools` if a few conditional branches 
 - **Async guard.** `transitionToAsync()` accepts a `Promise<boolean>` guard and rejects if the state changed while the guard was pending.
 - **Vercel AI SDK 7 adapter.** Uses `prepareStep` + `activeTools` with a stable `ToolSet`. Other adapters are experimental.
 
-## When should I use it instead of native activeTools?
-
-Use native AI SDK `prepareStep` and `activeTools` if a few conditional branches are enough. Use reactive-fsm when state transitions, tool-selection policy and repeated-call budgets should be reusable and independently testable. The [side-by-side comparison](https://roddcode.github.io/reactive-fsm/guide/native-comparison) includes runnable examples with no provider credentials.
-
 ## What it doesn't do
 
 - It doesn't execute tools or authorize side effects.
