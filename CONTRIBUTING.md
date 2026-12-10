@@ -2,7 +2,7 @@
 
 ## Setup
 
-- Node 20+
+- Node 22+ for development (the core supports Node 20+)
 - pnpm 10.18.0 (`corepack enable`)
 
 ```bash

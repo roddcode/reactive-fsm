@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Vercel adapter step history and budget are initialized for each injection; historical calls after fallback no longer charge the new state.
+- Tool names are stored as own properties, including `__proto__`; unconfigured states do not inherit tool lists from the object prototype.
+- Synchronous guarded transitions reject if a reentrant transition changed the revision; rejected async guards passed to the synchronous API do not leak unhandled rejections.
+- The LangChain wrapper's `onToolCall` type accepts the tool name required by repeated mode.
+
+### Tests
+
+- Cover state transitions and budget enforcement through AI SDK 7 `streamText`.
+
 ## [2.0.3] - 2026-11-13
 
 ### Fixed
@@ -24,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Notes
 
-- No new runtime features. `2.0.3` is prepared but not tagged or published.
+- No new runtime features.
 
 ## [2.0.2] - 2026-11-13
 

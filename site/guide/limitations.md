@@ -53,7 +53,7 @@ If you need stronger guarantees, validate the registry at startup or type your `
 
 ### One instance per conversation or run
 
-Do not share a mutable FSM instance between concurrent conversations. Create one instance per conversation, request or isolated execution. If you need to resume, rehydrate it from your own store.
+Do not share a mutable FSM instance between concurrent conversations. Create one instance per conversation, request or isolated execution. Call `inject()` for every new generation, and serialize generations that use the same FSM. If you need to resume, rehydrate it from your own store.
 
 ### Persist state and context outside the library
 
@@ -86,7 +86,7 @@ If two workers can handle the same conversation, use optimistic concurrency in y
 
 ### Tool gating is not authorization
 
-The model only sees the tools you advertise, but your backend must still verify:
+The adapter asks the provider to advertise only the active tools. Your backend must still verify:
 
 - who is allowed to execute the operation;
 - whether the business rules allow it now;
@@ -125,7 +125,7 @@ The library owns the state-to-tools policy. The service owns persistence, concur
 
 ### Concurrency
 
-The FSM is a mutable object. Use one instance per conversation. It does not serialize concurrent transitions; it rejects stale async transitions with a monotonic revision.
+The FSM is a mutable object. Use one instance per conversation. It does not serialize concurrent transitions; it rejects stale guarded transitions with a monotonic revision. A fallback bypasses the normal guard, so configure a safe fallback state.
 
 ### Strict tool budgets
 
@@ -141,7 +141,7 @@ Only the Vercel AI SDK 7 adapter is maintained and contract-tested. OpenAI, Anth
 
 ### Streaming
 
-The contract test uses `generateText`. `streamText` is not covered yet.
+Both `generateText` and `streamText` are contract-tested with the AI SDK mock language model, covering state transitions and tool budgets. Live provider behavior and streaming cancellation are not covered.
 
 ### Type precision in the Vercel adapter
 
@@ -156,7 +156,7 @@ The contract test uses `generateText`. `streamText` is not covered yet.
 
 ## Compatibility
 
-- Node 20+.
+- Node 20+ for the core; Node 22+ for AI SDK 7.
 - ESM-only.
 - No runtime dependencies.
 - AI SDK 7 only for the maintained Vercel adapter.

@@ -4,7 +4,7 @@
 [![CI](https://github.com/roddcode/reactive-fsm/actions/workflows/ci.yml/badge.svg)](https://github.com/roddcode/reactive-fsm/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/reactive-fsm)](https://github.com/roddcode/reactive-fsm/blob/main/LICENSE)
 
-**State-scoped tool availability and tool budgets for TypeScript AI agents.** Define which tools an LLM can see in each conversation state, with a small state machine and a per-step tool budget. Zero runtime dependencies.
+**State-scoped tool availability and tool budgets for TypeScript AI agents.** Define which tools an LLM can see in each conversation state, with a small state machine and a tool-call budget evaluated between model steps. Zero runtime dependencies.
 
 [Docs](https://roddcode.github.io/reactive-fsm/) · [Examples](https://github.com/roddcode/reactive-fsm/tree/main/examples) · [Migration](https://github.com/roddcode/reactive-fsm/blob/main/docs/migrations/1.x-to-2.0.0.md) · [Issues](https://github.com/roddcode/reactive-fsm/issues)
 
@@ -46,7 +46,7 @@ If you only need a per-step tool list for one provider, AI SDK's `activeTools` m
 npm install reactive-fsm
 ```
 
-Requires Node 20+. The package is ESM-only and has no runtime dependencies.
+The core requires Node 20+; AI SDK 7 itself requires Node 22+. The package is ESM-only and has no runtime dependencies.
 
 ## Quickstart
 
@@ -74,6 +74,12 @@ fsm.allowedTools        // ['check_availability', 'reserve_slot']
 Use `as const` on `states` to preserve the literal state union. Without it, `S` widens to `string`.
 
 ## With Vercel AI SDK 7
+
+Install the example’s provider dependencies in addition to the core:
+
+```bash
+npm install ai@7 @ai-sdk/openai
+```
 
 The Vercel adapter is maintained and contract-tested by this project. It is a community adapter, not affiliated with or endorsed by Vercel.
 
@@ -108,6 +114,7 @@ const registry: ToolEntry<Ctx>[] = [
         required: ['dni'],
       }),
       execute: async ({ dni }: { dni: string }) => {
+        // Illustrative only: replace with your own identity verification.
         if (!dni) throw new Error('DNI is required')
         fsm.transitionTo('BOOKING')
         return { valid: true }
@@ -135,7 +142,7 @@ const response = await generateText({
 })
 ```
 
-`inject().tools` contains the full `ToolSet`; `prepareStep` returns `activeTools` with only the tools allowed by the current state. The adapter does not mutate the tool set.
+`inject().tools` contains the full `ToolSet`; `prepareStep` returns `activeTools` with only the tools allowed by the current state. The adapter does not mutate the tool set. Call `inject()` for each new run; do not run overlapping generations against the same mutable FSM.
 
 See the runnable example: [`examples/ai-sdk-7`](https://github.com/roddcode/reactive-fsm/tree/main/examples/ai-sdk-7).
 
@@ -147,7 +154,7 @@ For the current state, a tool is advertised only if all of these are true:
 2. Its `registry.gates` includes the current state.
 3. Its `condition`, if present, returns `true`.
 
-The Vercel adapter then passes that set as `activeTools` to `prepareStep`. The model never sees a tool outside the policy.
+The Vercel adapter then passes that set as `activeTools` to `prepareStep`. The adapter requests that the SDK advertise only those tools. This does not guarantee that the model will only call those tools.
 
 This is advisory gating: the provider may still emit an unexpected call, and your application must validate it. The library does not wrap or authorize `execute`.
 
@@ -168,8 +175,8 @@ loopShield: {
 - `consecutive` counts any consecutive tool calls.
 - `repeated` counts consecutive calls to the same tool and requires a `toolName`.
 - `onLoop` fires once per episode.
-- The budget resets when the state changes.
-- `fallbackState` moves to a safe state and resets the budget.
+- The budget resets when the state changes or a new run begins.
+- `fallbackState` moves to the configured state and resets the budget, bypassing the normal guard. Choose a state that is safe to enter directly.
 - Multiple tool calls inside one step can exceed the budget before the next `prepareStep`. It is not a strict per-call limit.
 
 If you need a strict limit, enforce it in your tool `execute` or in your execution layer.
@@ -184,7 +191,7 @@ If you need a strict limit, enforce it in your tool `execute` or in your executi
 | LangChain | Experimental | Returns a tool map; not a `bindTools` integration |
 | Google Gemini | Experimental | Targets the legacy SDK |
 
-- Node 20+.
+- Node 20+ for the core; Node 22+ for AI SDK 7.
 - ESM-only.
 - No runtime dependencies.
 - `ai@7` is only needed if you use the Vercel adapter.
@@ -264,10 +271,14 @@ No. The maintained adapter targets AI SDK 7.
 No. It is an admission budget between steps. Multiple calls inside one step can exceed it.
 
 ### Does it support streaming?
-The contract test uses `generateText`; `streamText` is not covered yet.
+Both `generateText` and `streamText` are contract-tested with the AI SDK mock language model, covering state transitions and tool budgets. Live provider behavior and streaming cancellation are not covered.
 
 ### Does it persist conversation context?
 No. `snapshot()` stores only the current state. Context and budget are reconstructed by your application.
+
+## Related project
+
+[exactly-once](https://github.com/roddcode/exactly-once) handles a different boundary: PostgreSQL-local commits and receipt replay for retried actions. Use the libraries independently; neither replaces host-side authorization.
 
 ## Development
 

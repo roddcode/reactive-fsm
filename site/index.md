@@ -4,7 +4,7 @@ layout: home
 hero:
   name: reactive-fsm
   text: State-scoped tool availability for TypeScript AI agents
-  tagline: Decide which tools an LLM can see in each conversation state, with a small state machine and a per-step tool budget.
+  tagline: Decide which tools an LLM can see in each conversation state, with a small state machine and a tool-call budget evaluated between steps.
   actions:
     - theme: brand
       text: Get started
@@ -30,7 +30,7 @@ features:
 npm install reactive-fsm
 ```
 
-Requires Node 20+.
+Core requires Node 20+; AI SDK 7 requires Node 22+.
 
 ## Minimal example
 

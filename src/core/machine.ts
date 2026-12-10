@@ -68,13 +68,15 @@ export function createFSM<const S extends string = string>(
   }
 
   function getAllowedTools(): string[] {
-    return (config.tools as Record<string, string[]>)[_currentState] ?? [];
+    return Object.hasOwn(config.tools, _currentState)
+      ? (config.tools as Record<string, string[]>)[_currentState] ?? []
+      : [];
   }
 
   async function checkGuard(from: string, to: string): Promise<boolean> {
     if (!config.guard) return true;
     const result = config.guard(from as S, to as S, _context);
-    return result instanceof Promise ? await result : result;
+    return await result;
   }
 
   async function doTransitionAsync(state: string): Promise<void> {
@@ -96,12 +98,21 @@ export function createFSM<const S extends string = string>(
 
   function doTransition(state: string): void {
     const from = _currentState;
+    const revision = _revision;
     const result = config.guard?.(from as S, state as S, _context);
-    if (result instanceof Promise) {
+    if (result && typeof result !== 'boolean' && typeof result.then === 'function') {
+      // The guard has already started. Observe a rejection instead of leaking
+      // an unhandled promise when the caller used the synchronous API.
+      void Promise.resolve(result).catch(() => {});
       throw new Error(`Guard is async. Use transitionToAsync() instead of transitionTo().`);
     }
     if (result === false) {
       throw new Error(`Guard blocked transition from "${from}" to "${state}"`);
+    }
+    if (_revision !== revision) {
+      throw new Error(
+        `State changed from "${from}" to "${_currentState}" while transitioning to "${state}" (revision ${revision} -> ${_revision})`,
+      );
     }
     _currentState = state;
     _revision++;
@@ -190,7 +201,7 @@ export function createFSM<const S extends string = string>(
     toMermaid(): string {
       const lines: string[] = ['stateDiagram-v2'];
       for (const state of config.states) {
-        const tools = (config.tools[state] ?? []).join('<br/>');
+        const tools = (Object.hasOwn(config.tools, state) ? config.tools[state] ?? [] : []).join('<br/>');
         const label = tools ? `${state}<br/><i>${tools}</i>` : state;
         lines.push(`    ${state}: ${label}`);
       }

@@ -150,3 +150,17 @@ describe('fallbackState — shield reset', () => {
     expect(fsm.isLooping).toBe(false);
   });
 });
+
+describe('synchronous guard reentrancy', () => {
+  it('does not overwrite a transition performed inside the guard', () => {
+    const fsm = createFSM({
+      initialState: 'A', states: ['A', 'B', 'C'], tools: {},
+      guard: (_from, to) => {
+        if (to === 'B') fsm.transitionTo('C');
+        return true;
+      },
+    });
+    expect(() => fsm.transitionTo('B')).toThrow(/State changed/);
+    expect(fsm.currentState).toBe('C');
+  });
+});
