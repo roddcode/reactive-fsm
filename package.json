@@ -79,7 +79,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
-    "ai": "^7.0.171",
+    "ai": "^7.1.1",
     "publint": "^0.3.24",
     "tsx": "^4.22.4",
     "typescript": "^5.7.0",
