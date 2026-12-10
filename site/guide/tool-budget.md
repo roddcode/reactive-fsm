@@ -1,3 +1,8 @@
+---
+title: "How to limit tool calls in AI agents"
+description: "Count consecutive or repeated tool calls between model steps, choose a fallback state, and understand budget limitations."
+---
+
 # Tool-call budgets
 
 **Short answer:** `loopShield` counts consecutive tool calls between steps. It can stop the next step, but it is not a strict per-call lock inside a single step.

@@ -1,3 +1,8 @@
+---
+title: "Tool gating with Vercel AI SDK 7"
+description: "Restrict advertised LLM tools by conversation state using prepareStep, activeTools and a TypeScript state machine."
+---
+
 # Tool gating with AI SDK 7
 
 **Short answer:** use `prepareStep` and `activeTools` from AI SDK 7. `reactive-fsm` adds a small state policy and a tool budget on top of those primitives.

@@ -1,5 +1,7 @@
 ---
 layout: home
+title: State-based tool gating for AI agents
+description: Open-source TypeScript state machine for Vercel AI SDK 7 tool gating with prepareStep, activeTools and tool-call budgets.
 
 hero:
   name: reactive-fsm
@@ -50,6 +52,12 @@ const fsm = createFSM({
 fsm.transitionTo('BOOKING')
 fsm.allowedTools // ['check_availability']
 ```
+
+## Verify the behavior
+
+The maintained AI SDK 7 adapter is contract-tested with both `generateText` and `streamText`, using a mock model without API credentials. Read the [streaming regression](https://github.com/roddcode/reactive-fsm/blob/v2.0.4/tests/vercel-stream-text.test.ts) or the [runnable native comparison](https://github.com/roddcode/reactive-fsm/tree/v2.0.4/examples).
+
+Tool gating controls advertised capabilities; it is not execution authorization or a hard per-call limit.
 
 ## Where to go next
 
